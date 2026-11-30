@@ -7,24 +7,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Znajdz kod moda
+      - name: Rozpakuj kod moda
         run: |
-          F=$(find . -path '*/src/main/resources/fabric.mod.json' | head -1)
-          if [ -z "$F" ]; then
-            echo "BRAK KODU! W repo nie ma src/main/resources/fabric.mod.json"
-            find . -not -path './.git/*' | head -100
-            exit 1
-          fi
-          D="${F%/src/main/resources/fabric.mod.json}"
-          echo "Kod znaleziony w: $D"
-          if [ "$D" != "." ]; then
-            rm -rf src
-            cp -r "$D/src" ./src
-            for f in build.gradle settings.gradle gradle.properties; do
-              [ -f "$D/$f" ] && cp "$D/$f" ./$f
-            done
-          fi
-          echo "Plikow java: $(find src -name '*.java' | wc -l)"
+          Z=mod-src.zip
+          [ -f "$Z" ] || Z=$(ls mod-src*.zip | head -1)
+          if [ -z "$Z" ]; then echo "BRAK mod-src.zip w repo!"; exit 1; fi
+          echo "Uzywam: $Z"
+          rm -rf proj && mkdir proj && unzip -q "$Z" -d proj
+          echo "Plikow java: $(find proj/src -name '*.java' | wc -l)"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -33,8 +23,10 @@ jobs:
         with:
           gradle-version: '9.2.1'
       - name: Build
+        working-directory: proj
         run: gradle build --no-daemon --stacktrace
       - name: Sprawdz rozmiar jara
+        working-directory: proj
         run: |
           ls -la build/libs
           S=$(stat -c%s $(ls build/libs/*.jar | grep -v sources | head -1))
@@ -42,4 +34,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: robloxcloudly-fabric
-          path: build/libs/*.jar
+          path: proj/build/libs/*.jar

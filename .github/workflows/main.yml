@@ -9,9 +9,13 @@ jobs:
       - uses: actions/checkout@v4
       - name: Rozpakuj kod moda
         run: |
-          Z=mod-src.zip
-          [ -f "$Z" ] || Z=$(ls mod-src*.zip | head -1)
-          if [ -z "$Z" ]; then echo "BRAK mod-src.zip w repo!"; exit 1; fi
+          if [ -f mod-src.txt ]; then
+            base64 -d mod-src.txt > /tmp/mod.zip && Z=/tmp/mod.zip
+          else
+            Z=mod-src.zip
+            [ -f "$Z" ] || Z=$(ls mod-src*.zip | head -1)
+          fi
+          if [ -z "$Z" ]; then echo "BRAK kodu w repo!"; exit 1; fi
           echo "Uzywam: $Z"
           rm -rf proj && mkdir proj && unzip -q "$Z" -d proj
           echo "Plikow java: $(find proj/src -name '*.java' | wc -l)"
